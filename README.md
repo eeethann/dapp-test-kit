@@ -44,7 +44,7 @@ npm run test:js     # only the JavaScript suite
 npm run report      # builds an Allure report in allure-report/ from the last run
 ```
 
-Every push and pull request runs the type check and the whole suite on GitHub Actions. The workflow uses no secrets, its token can only read the code, and each action is pinned to an exact commit.
+Every push and pull request runs the type check and the whole suite on GitHub Actions, and the [latest test report](https://eeethann.github.io/dapp-test-kit/) is published from the main branch. The workflow uses no secrets, its token can only read the code, and each action is pinned to an exact commit.
 
 To look at the sample dapp yourself, start a chain with `anvil`, then run `npm run app:dev`. Without a wallet in the browser the page says so; the tests supply one.
 
