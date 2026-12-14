@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sample vault dapp</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+      h1 { font-size: 1.4rem; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+      dt { color: #555; }
+      dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      button, input { font: inherit; padding: 0.4rem 0.7rem; }
+      .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+      .banner { background: #fff3cd; border: 1px solid #e0c060; padding: 0.6rem 0.8rem; border-radius: 6px; }
+      #status { min-height: 1.5rem; font-weight: 600; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Sample vault dapp</h1>
+    <p>A small page to test against: connect a wallet, approve the vault, deposit and withdraw a test token.</p>
+
+    <div class="row">
+      <button data-testid="connect-button">Connect wallet</button>
+    </div>
+
+    <div class="banner" data-testid="wrong-network-banner" hidden>
+      Your wallet is on a different network.
+      <button data-testid="switch-network-button">Switch network</button>
+    </div>
+
+    <dl data-testid="account-panel" hidden>
+      <dt>Account</dt>
+      <dd data-testid="account-address"></dd>
+      <dt>Network</dt>
+      <dd data-testid="network-id"></dd>
+      <dt>Wallet balance</dt>
+      <dd><span data-testid="token-balance">-</span> TST</dd>
+      <dt>Approved for the vault</dt>
+      <dd><span data-testid="allowance">-</span> TST</dd>
+      <dt>In the vault</dt>
+      <dd><span data-testid="vault-balance">-</span> TST</dd>
+    </dl>
+
+    <div class="row" data-testid="actions" hidden>
+      <label>Amount <input data-testid="amount-input" inputmode="decimal" value="100" size="8" /></label>
+      <button data-testid="approve-button">Approve</button>
+      <button data-testid="deposit-button">Deposit</button>
+      <button data-testid="withdraw-button">Withdraw</button>
+    </div>
+
+    <p id="status" data-testid="status" role="status"></p>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

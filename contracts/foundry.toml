@@ -1,0 +1,15 @@
+[profile.default]
+src = "src"
+out = "out"
+cache_path = "cache"
+libs = []
+solc = "0.8.28"
+optimizer = true
+optimizer_runs = 200
+# Without this the compiled bytecode ends with a hash of build details, which can differ between machines.
+bytecode_hash = "none"
+cbor_metadata = false
+
+[lint]
+# The token keeps the standard ERC-20 names (name, symbol, decimals), which the style check dislikes.
+lint_on_build = false

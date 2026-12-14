@@ -1,0 +1,24 @@
+{
+  "name": "dapp-test-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests for a dapp front end: Playwright, a mock wallet and a local chain.",
+  "scripts": {
+    "contracts:build": "forge build --root contracts",
+    "app:build": "vite build --config vite.config.mts",
+    "app:dev": "vite --config vite.config.mts",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run contracts:build && npm run app:build",
+    "test": "playwright test",
+    "test:c0": "npm run pretest && playwright test --grep @C0",
+    "test:ts": "npm run pretest && playwright test --project typescript",
+    "test:js": "npm run pretest && playwright test --project javascript"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "viem": "^2.58.13",
+    "vite": "^8.4.3"
+  }
+}

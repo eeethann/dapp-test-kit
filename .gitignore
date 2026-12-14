@@ -1,0 +1,11 @@
+node_modules/
+dist-app/
+contracts/out/
+contracts/cache/
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+.browsers/
+.npm-cache/
+local/

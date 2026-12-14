@@ -1,0 +1,62 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** Page object for the sample vault dapp. */
+export class DappPage {
+  readonly connectButton: Locator;
+  readonly accountAddress: Locator;
+  readonly networkId: Locator;
+  readonly wrongNetworkBanner: Locator;
+  readonly switchNetworkButton: Locator;
+  readonly tokenBalance: Locator;
+  readonly allowance: Locator;
+  readonly vaultBalance: Locator;
+  readonly actions: Locator;
+  readonly amountInput: Locator;
+  readonly approveButton: Locator;
+  readonly depositButton: Locator;
+  readonly withdrawButton: Locator;
+  readonly status: Locator;
+
+  constructor(readonly page: Page) {
+    this.connectButton = page.getByTestId('connect-button');
+    this.accountAddress = page.getByTestId('account-address');
+    this.networkId = page.getByTestId('network-id');
+    this.wrongNetworkBanner = page.getByTestId('wrong-network-banner');
+    this.switchNetworkButton = page.getByTestId('switch-network-button');
+    this.tokenBalance = page.getByTestId('token-balance');
+    this.allowance = page.getByTestId('allowance');
+    this.vaultBalance = page.getByTestId('vault-balance');
+    this.actions = page.getByTestId('actions');
+    this.amountInput = page.getByTestId('amount-input');
+    this.approveButton = page.getByTestId('approve-button');
+    this.depositButton = page.getByTestId('deposit-button');
+    this.withdrawButton = page.getByTestId('withdraw-button');
+    this.status = page.getByTestId('status');
+  }
+
+  async goto() {
+    await this.page.goto('/');
+  }
+
+  /** Connects and waits until the balances have loaded. */
+  async connect() {
+    await this.connectButton.click();
+    await expect(this.status).toHaveText('Connected');
+    await expect(this.tokenBalance).not.toHaveText('-');
+  }
+
+  async approve(amount: string) {
+    await this.amountInput.fill(amount);
+    await this.approveButton.click();
+  }
+
+  async deposit(amount: string) {
+    await this.amountInput.fill(amount);
+    await this.depositButton.click();
+  }
+
+  async withdraw(amount: string) {
+    await this.amountInput.fill(amount);
+    await this.withdrawButton.click();
+  }
+}
