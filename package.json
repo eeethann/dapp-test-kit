@@ -12,11 +12,14 @@
     "test": "playwright test",
     "test:c0": "npm run pretest && playwright test --grep @C0",
     "test:ts": "npm run pretest && playwright test --project typescript",
-    "test:js": "npm run pretest && playwright test --project javascript"
+    "test:js": "npm run pretest && playwright test --project javascript",
+    "report": "allure generate allure-results --output allure-report --name dapp-test-kit"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "allure": "^3.34.1",
+    "allure-playwright": "^3.16.0",
     "typescript": "^7.0.2",
     "viem": "^2.58.13",
     "vite": "^8.4.3"

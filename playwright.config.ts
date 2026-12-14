@@ -7,7 +7,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0, // a retry would hide a flaky test; these run against a local chain and should not flake
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ['allure-playwright', { resultsDir: 'allure-results' }]],
   use: {
     baseURL: `http://127.0.0.1:${APP_PORT}`,
     testIdAttribute: 'data-testid',

@@ -1,5 +1,7 @@
 # dapp-test-kit
 
+[![Tests](https://github.com/eeethann/dapp-test-kit/actions/workflows/tests.yml/badge.svg)](https://github.com/eeethann/dapp-test-kit/actions/workflows/tests.yml)
+
 End-to-end tests for a dapp front end, using Playwright, a mock wallet and a local chain.
 
 Testing a dapp is awkward because the wallet sits outside the page: it is a browser extension with its own popups, and the person can reject any request. This kit shows one way to test those flows quickly and without flakiness. It contains a small sample dapp and the test suite that covers it.
@@ -39,7 +41,10 @@ npm test            # builds the contracts and the dapp, then runs everything
 npm run test:c0     # only the most critical cases
 npm run test:ts     # only the TypeScript suite
 npm run test:js     # only the JavaScript suite
+npm run report      # builds an Allure report in allure-report/ from the last run
 ```
+
+Every push and pull request runs the type check and the whole suite on GitHub Actions. The workflow uses no secrets, its token can only read the code, and each action is pinned to an exact commit.
 
 To look at the sample dapp yourself, start a chain with `anvil`, then run `npm run app:dev`. Without a wallet in the browser the page says so; the tests supply one.
 
@@ -56,4 +61,4 @@ tests-js/     part of the suite, in JavaScript
 
 ## Status
 
-Working: the sample dapp and the mock-wallet suite. Planned: stuck and replaced transactions, a smoke suite against the real MetaMask extension, and a CI run with a published report.
+Working: the sample dapp, the mock-wallet suite and the CI run. Planned: stuck and replaced transactions, and a smoke suite against the real MetaMask extension.
