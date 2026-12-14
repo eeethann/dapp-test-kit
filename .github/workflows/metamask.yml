@@ -1,0 +1,57 @@
+name: MetaMask
+
+# The small suite against the real MetaMask extension. It is kept apart from the main Tests
+# workflow because it depends on things outside this repo: the extension download and the
+# extension's own screens.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metamask-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  metamask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          cache: false
+
+      - name: Install packages
+        run: npm ci --ignore-scripts
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the MetaMask suite
+        run: npm run test:metamask
+        env:
+          # Used only to look up the extension's release on GitHub without hitting the limit
+          # for anonymous requests. It is this run's own read-only token, not a stored secret.
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Keep the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metamask-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore

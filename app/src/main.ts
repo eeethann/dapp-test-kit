@@ -1,6 +1,7 @@
 import {
   BaseError,
   UserRejectedRequestError,
+  WaitForTransactionReceiptTimeoutError,
   createPublicClient,
   createWalletClient,
   custom,
@@ -14,6 +15,8 @@ import { tokenAbi, vaultAbi } from '../../shared/abi';
 import { CHAIN_ID, TOKEN_ADDRESS, VAULT_ADDRESS } from '../../shared/addresses';
 
 const DECIMALS = 18;
+/** How long to wait for a transaction before telling the person it is slow. */
+const CONFIRM_TIMEOUT_MS = 60_000;
 
 const chain = defineChain({
   id: CHAIN_ID,
@@ -107,16 +110,40 @@ function start(provider: EIP1193Provider) {
       setStatus('Enter an amount greater than zero');
       return;
     }
+    setBusy(true); // one transaction at a time: a second click must not send a second transaction
     try {
       setStatus(`${label}: confirm in your wallet`);
       const hash = await submit(amount, account);
       setStatus(`${label}: waiting for confirmation`);
-      const receipt = await reader.waitForTransactionReceipt({ hash });
-      setStatus(receipt.status === 'success' ? `${label} confirmed` : `${label} failed on chain`);
+
+      // The person can speed up or cancel a waiting transaction in their wallet. Either one
+      // replaces it with a new transaction, so the one sent above never gets a receipt.
+      let replacedBecause: 'repriced' | 'cancelled' | 'replaced' | undefined;
+      const receipt = await reader.waitForTransactionReceipt({
+        hash,
+        timeout: CONFIRM_TIMEOUT_MS,
+        onReplaced: (replacement) => (replacedBecause = replacement.reason),
+      });
+
+      if (replacedBecause === 'cancelled') setStatus(`${label} cancelled in wallet`);
+      else if (replacedBecause === 'replaced') setStatus(`${label} replaced by another transaction`);
+      else setStatus(receipt.status === 'success' ? `${label} confirmed` : `${label} failed on chain`);
     } catch (error) {
-      setStatus(wasRejected(error) ? `${label} rejected in wallet` : `${label} failed: ${reason(error)}`);
+      if (error instanceof WaitForTransactionReceiptTimeoutError) {
+        setStatus(`${label} is taking longer than expected. Check your wallet.`);
+      } else {
+        setStatus(wasRejected(error) ? `${label} rejected in wallet` : `${label} failed: ${reason(error)}`);
+      }
+    } finally {
+      setBusy(false);
     }
     await refresh();
+  }
+
+  function setBusy(busy: boolean) {
+    for (const id of ['approve-button', 'deposit-button', 'withdraw-button']) {
+      el<HTMLButtonElement>(id).disabled = busy;
+    }
   }
 
   el('connect-button').addEventListener('click', connect);

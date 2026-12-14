@@ -131,8 +131,33 @@ export async function startChain(port: number) {
 
     /** Puts the chain back to how it was straight after setup. Called before every test. */
     async reset() {
+      await client.request({ method: 'anvil_dropAllTransactions' } as never); // nothing left waiting from the last test
+      await client.setAutomine(true);
       await client.revert({ id: cleanState });
       cleanState = await client.snapshot(); // a snapshot can be used once
+    },
+
+    /**
+     * Stops new blocks. Transactions sent after this wait, as they do on a busy network,
+     * until the test calls mineBlock().
+     */
+    async holdBlocks() {
+      await client.setAutomine(false);
+    },
+
+    /** Produces one block holding whatever is waiting. */
+    async mineBlock() {
+      await client.mine({ blocks: 1 });
+    },
+
+    /** True once the transaction is in a block. A replaced transaction never is. */
+    async wasMined(hash: Hex) {
+      try {
+        await client.getTransactionReceipt({ hash });
+        return true;
+      } catch {
+        return false;
+      }
     },
 
     tokenBalance: (account: Address) =>
@@ -143,6 +168,13 @@ export async function startChain(port: number) {
 
     allowance: (owner: Address) =>
       client.readContract({ address: TOKEN_ADDRESS, abi: tokenAbi, functionName: 'allowance', args: [owner, VAULT_ADDRESS] }),
+
+    /** Gives an account test tokens. */
+    async mint(to: Address, amount: bigint) {
+      await mined(
+        await client.writeContract({ account: deployer, address: TOKEN_ADDRESS, abi: tokenAbi, functionName: 'mint', args: [to, amount] }),
+      );
+    },
 
     /** Test data set up on the chain directly, for tests that start with a deposit already made. */
     async seedDeposit(amount: bigint) {

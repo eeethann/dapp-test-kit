@@ -11,5 +11,5 @@
     "esModuleInterop": true,
     "resolveJsonModule": true
   },
-  "include": ["app/src", "shared", "support", "tests", "playwright.config.ts", "vite.config.mts"]
+  "include": ["app/src", "shared", "support", "tests", "tests-metamask", "playwright.config.ts", "vite.config.mts"]
 }

@@ -34,8 +34,9 @@ export class DappPage {
     this.status = page.getByTestId('status');
   }
 
-  async goto() {
-    await this.page.goto('/');
+  /** Opens the dapp. The address is only needed in a browser that was not given a base address. */
+  async goto(url = '/') {
+    await this.page.goto(url);
   }
 
   /** Connects and waits until the balances have loaded. */

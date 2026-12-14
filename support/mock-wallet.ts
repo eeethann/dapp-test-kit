@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { BaseError, createWalletClient, defineChain, http, numberToHex, type Hex, type LocalAccount } from 'viem';
+import { BaseError, createPublicClient, createWalletClient, defineChain, http, numberToHex, type Hex, type LocalAccount } from 'viem';
 import { CHAIN_ID } from '../shared/addresses';
 
 type WalletRequest = { method: string; params?: unknown[] };
@@ -27,6 +27,8 @@ export class MockWallet {
   private connected = false;
   private reportedChainId = CHAIN_ID;
   private rejections = new Set<string>();
+  private simulate = true;
+  private lastSent?: Hex;
   private nextId = 1;
 
   constructor(
@@ -56,8 +58,59 @@ export class MockWallet {
     await this.emit('chainChanged', numberToHex(chainId));
   }
 
+  /**
+   * The person sends anyway when the wallet warns that the transaction is likely to fail.
+   * Without this the wallet tries the transaction first and refuses one that would revert.
+   */
+  sendWithoutChecking() {
+    this.simulate = false;
+  }
+
+  /** The hash of the last transaction the wallet sent for the dapp. */
+  get lastTransaction() {
+    return this.lastSent;
+  }
+
+  /**
+   * The person presses "Speed up" on the waiting transaction: the same transaction is sent
+   * again at a higher fee and takes the place of the first. Returns the new hash.
+   */
+  async speedUpPending() {
+    const waiting = await this.pendingTransaction();
+    return this.signer().sendTransaction({
+      to: waiting.to ?? undefined,
+      data: waiting.input,
+      value: waiting.value,
+      gas: waiting.gas,
+      nonce: waiting.nonce,
+      ...higherFees(waiting),
+    });
+  }
+
+  /**
+   * The person presses "Cancel" on the waiting transaction: the wallet replaces it with a
+   * transfer of nothing to the person's own address. Returns the new hash.
+   */
+  async cancelPending() {
+    const waiting = await this.pendingTransaction();
+    return this.signer().sendTransaction({
+      to: this.address,
+      value: 0n,
+      nonce: waiting.nonce,
+      ...higherFees(waiting),
+    });
+  }
+
   requestsFor(method: string) {
     return this.requests.filter((request) => request.method === method);
+  }
+
+  private async pendingTransaction() {
+    if (!this.lastSent) throw new Error('The wallet has not sent a transaction yet.');
+    const reader = createPublicClient({ transport: http(this.rpcUrl) });
+    const transaction = await reader.getTransaction({ hash: this.lastSent });
+    if (transaction.blockNumber !== null) throw new Error('The last transaction is already in a block.');
+    return transaction;
   }
 
   private async emit(event: string, data: unknown) {
@@ -103,7 +156,10 @@ export class MockWallet {
             to: tx.to,
             data: tx.data,
             value: tx.value ? BigInt(tx.value) : undefined,
+            // With a gas limit given, the transaction is sent without being tried first.
+            gas: this.simulate ? undefined : 300_000n,
           });
+          this.lastSent = hash;
           return { result: hash };
         }
 
@@ -139,6 +195,15 @@ export class MockWallet {
     const body = (await response.json()) as { result?: unknown; error?: { code: number; message: string } };
     return body.error ? { error: { code: body.error.code, message: body.error.message } } : { result: body.result };
   }
+}
+
+/** A replacement is only accepted at a clearly higher fee than the transaction it replaces. */
+function higherFees(waiting: { maxFeePerGas?: bigint | null; maxPriorityFeePerGas?: bigint | null }) {
+  const GWEI = 1_000_000_000n;
+  return {
+    maxFeePerGas: (waiting.maxFeePerGas ?? GWEI) * 2n + 2n * GWEI,
+    maxPriorityFeePerGas: (waiting.maxPriorityFeePerGas ?? 0n) * 2n + GWEI,
+  };
 }
 
 /** Runs inside the page before any of its own scripts. Must not use anything from outside itself. */

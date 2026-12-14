@@ -9,14 +9,16 @@
     "app:dev": "vite --config vite.config.mts",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run contracts:build && npm run app:build",
-    "test": "playwright test",
-    "test:c0": "npm run pretest && playwright test --grep @C0",
+    "test": "playwright test --project typescript --project javascript",
+    "test:c0": "npm run pretest && playwright test --project typescript --project javascript --grep @C0",
+    "test:metamask": "npm run pretest && playwright test --project metamask",
     "test:ts": "npm run pretest && playwright test --project typescript",
     "test:js": "npm run pretest && playwright test --project javascript",
     "report": "allure generate allure-results --output allure-report --name dapp-test-kit"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@tenkeylabs/dappwright": "^2.13.20",
     "@types/node": "^26.6.12",
     "allure": "^3.34.1",
     "allure-playwright": "^3.16.0",
