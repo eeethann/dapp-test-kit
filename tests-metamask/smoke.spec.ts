@@ -29,6 +29,8 @@ test.describe('With the real MetaMask extension', () => {
     await connect(dapp, wallet);
 
     await expect(dapp.accountAddress).toHaveText(walletAccount.address);
+    // MetaMask announces itself by name (EIP-6963); the mock wallets in tests/ imitate this.
+    await expect(dapp.walletName).toHaveText('MetaMask');
     await expect(dapp.networkId).toHaveText('31337');
     await expect(dapp.wrongNetworkBanner).toBeHidden();
     await expect(dapp.tokenBalance).not.toHaveText('-');

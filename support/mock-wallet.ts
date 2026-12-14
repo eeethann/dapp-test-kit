@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { BaseError, createPublicClient, createWalletClient, defineChain, http, numberToHex, type Hex, type LocalAccount } from 'viem';
 import { CHAIN_ID } from '../shared/addresses';
@@ -20,9 +21,27 @@ const NEEDS_APPROVAL = ['eth_requestAccounts', 'eth_sendTransaction', 'personal_
  * test covers the dapp's real wallet code without an extension, a popup or a seed phrase.
  * Where a real wallet would ask the person, the test decides the answer in advance.
  */
+export type MockWalletOptions = {
+  /**
+   * Announce the wallet to the page under this name (EIP-6963), as current wallets do.
+   * Without it the wallet only sets `window.ethereum`, as older wallets do.
+   */
+  announceAs?: string;
+  /** Announce only when the test calls announce(), like an extension that loads after the page. */
+  announceLater?: boolean;
+  /** Also set `window.ethereum`. On by default for a wallet that does not announce itself. */
+  setGlobal?: boolean;
+};
+
 export class MockWallet {
+  private static count = 0;
+
   /** Every request the dapp made, in order. */
   readonly requests: WalletRequest[] = [];
+
+  /** Tells this wallet's page objects apart from another mock wallet's in the same page. */
+  private readonly id = `w${++MockWallet.count}`;
+  private readonly uuid = randomUUID();
 
   private connected = false;
   private reportedChainId = CHAIN_ID;
@@ -35,6 +54,7 @@ export class MockWallet {
     private readonly page: Page,
     private readonly rpcUrl: string,
     private readonly account: LocalAccount,
+    private readonly options: MockWalletOptions = {},
   ) {}
 
   get address() {
@@ -43,8 +63,19 @@ export class MockWallet {
 
   /** Call before the page loads. */
   async install() {
-    await this.page.exposeBinding('__walletRequest', (_source, request: WalletRequest) => this.handle(request));
-    await this.page.addInitScript(injectProvider);
+    const { announceAs, announceLater = false, setGlobal = announceAs === undefined } = this.options;
+    await this.page.exposeBinding(`__walletRequest_${this.id}`, (_source, request: WalletRequest) => this.handle(request));
+    await this.page.addInitScript(injectProvider, {
+      id: this.id,
+      setGlobal,
+      announceLater,
+      info: announceAs === undefined ? null : { uuid: this.uuid, name: announceAs, icon: BLANK_ICON, rdns: `test.mock.${this.id}` },
+    });
+  }
+
+  /** The wallet announces itself now: for the first time if it was set to wait, otherwise again. */
+  async announce() {
+    await this.page.evaluate((id) => (window as unknown as Record<string, () => void>)[`__walletAnnounce_${id}`](), this.id);
   }
 
   /** The person will press "Reject" the next time the dapp asks for this. */
@@ -56,6 +87,12 @@ export class MockWallet {
   async useNetwork(chainId: number) {
     this.reportedChainId = chainId;
     await this.emit('chainChanged', numberToHex(chainId));
+  }
+
+  /** The person removes this dapp's access in the wallet's own settings. */
+  async disconnect() {
+    this.connected = false;
+    await this.emit('accountsChanged', []);
   }
 
   /**
@@ -115,8 +152,9 @@ export class MockWallet {
 
   private async emit(event: string, data: unknown) {
     await this.page.evaluate(
-      ([name, payload]) => (window as unknown as { __walletEmit?: (n: string, p: unknown) => void }).__walletEmit?.(name as string, payload),
-      [event, data],
+      ([id, name, payload]) =>
+        (window as unknown as Record<string, ((n: string, p: unknown) => void) | undefined>)[`__walletEmit_${id}`]?.(name as string, payload),
+      [this.id, event, data],
     );
   }
 
@@ -206,25 +244,33 @@ function higherFees(waiting: { maxFeePerGas?: bigint | null; maxPriorityFeePerGa
   };
 }
 
+/** A one-pixel transparent image: the announcement must carry an icon, and the page never needs a real one. */
+const BLANK_ICON = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+type InjectConfig = {
+  id: string;
+  setGlobal: boolean;
+  announceLater: boolean;
+  info: { uuid: string; name: string; icon: string; rdns: string } | null;
+};
+
 /** Runs inside the page before any of its own scripts. Must not use anything from outside itself. */
-function injectProvider() {
+function injectProvider(config: InjectConfig) {
   type Listener = (data: unknown) => void;
   type Reply = { result?: unknown; error?: { code: number; message: string } };
   const listeners: Record<string, Listener[]> = {};
-  const page = window as unknown as {
-    ethereum: unknown;
-    __walletEmit: (event: string, data: unknown) => void;
-    __walletRequest: (request: { method: string; params?: unknown[] }) => Promise<Reply>;
-  };
+  const page = window as unknown as Record<string, unknown>;
+  const send = (request: { method: string; params?: unknown[] }) =>
+    (page[`__walletRequest_${config.id}`] as (request: { method: string; params?: unknown[] }) => Promise<Reply>)(request);
 
-  page.__walletEmit = (event, data) => {
+  page[`__walletEmit_${config.id}`] = (event: string, data: unknown) => {
     for (const listener of listeners[event] || []) listener(data);
   };
 
-  page.ethereum = {
+  const provider = {
     isMockWallet: true,
     async request(request: { method: string; params?: unknown[] }) {
-      const reply = await page.__walletRequest({ method: request.method, params: request.params });
+      const reply = await send({ method: request.method, params: request.params });
       if (reply.error) {
         throw Object.assign(new Error(reply.error.message), { code: reply.error.code });
       }
@@ -237,4 +283,22 @@ function injectProvider() {
       listeners[event] = (listeners[event] || []).filter((existing) => existing !== listener);
     },
   };
+
+  if (config.setGlobal) page.ethereum = provider;
+
+  // EIP-6963: announce now, and again whenever a page asks which wallets are present.
+  const announce = () => {
+    if (!config.info) return;
+    window.dispatchEvent(
+      new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info: Object.freeze({ ...config.info }), provider }) }),
+    );
+  };
+  page[`__walletAnnounce_${config.id}`] = () => {
+    window.addEventListener('eip6963:requestProvider', announce);
+    announce();
+  };
+  if (config.info && !config.announceLater) {
+    window.addEventListener('eip6963:requestProvider', announce);
+    announce();
+  }
 }

@@ -31,6 +31,15 @@ test.describe('Connecting a wallet', () => {
 
     await expect(dapp.accountAddress).toHaveText(user.address);
   });
+
+  test('hides the account when access is removed in the wallet', { tag: ['@stable', '@C1'] }, async ({ dapp, wallet }) => {
+    await dapp.connect();
+
+    await wallet.disconnect();
+
+    await expect(dapp.accountAddress).toBeHidden();
+    await expect(dapp.actions).toBeHidden();
+  });
 });
 
 test.describe('Wallet on another network', () => {

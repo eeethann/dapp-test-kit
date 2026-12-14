@@ -1,7 +1,8 @@
 import { test as base } from '@playwright/test';
 import { user } from './accounts';
 import { startChain, type LocalChain } from './chain';
-import { MockWallet } from './mock-wallet';
+import type { LocalAccount } from 'viem';
+import { MockWallet, type MockWalletOptions } from './mock-wallet';
 import { DappPage } from './pages/dapp-page';
 
 const BASE_PORT = Number(process.env.CHAIN_BASE_PORT ?? 18545);
@@ -11,6 +12,12 @@ type TestFixtures = {
   wallet: MockWallet;
   /** The sample dapp, already open, with the wallet in place but not yet connected. */
   dapp: DappPage;
+  /**
+   * Puts another mock wallet in the page, for tests about which wallets the dapp finds.
+   * Call it before opening the page. Such a test opens the page itself and does not use
+   * the `wallet` and `dapp` fixtures above.
+   */
+  addWallet: (account: LocalAccount, options: MockWalletOptions) => Promise<MockWallet>;
   /** Puts the chain back to its starting state before the test. */
   cleanChain: void;
 };
@@ -50,8 +57,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await dapp.goto();
     await use(dapp);
   },
+
+  addWallet: async ({ page, chain, cleanChain: _clean }, use) => {
+    await use(async (account, options) => {
+      const wallet = new MockWallet(page, chain.rpcUrl, account, options);
+      await wallet.install();
+      return wallet;
+    });
+  },
 });
 
 export { expect } from '@playwright/test';
-export { user } from './accounts';
+export { secondUser, user } from './accounts';
+export { DappPage } from './pages/dapp-page';
 export { STARTING_TOKENS } from './chain';

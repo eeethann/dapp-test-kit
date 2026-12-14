@@ -3,6 +3,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** Page object for the sample vault dapp. */
 export class DappPage {
   readonly connectButton: Locator;
+  readonly walletList: Locator;
+  readonly walletOptions: Locator;
+  readonly walletName: Locator;
   readonly accountAddress: Locator;
   readonly networkId: Locator;
   readonly wrongNetworkBanner: Locator;
@@ -19,6 +22,9 @@ export class DappPage {
 
   constructor(readonly page: Page) {
     this.connectButton = page.getByTestId('connect-button');
+    this.walletList = page.getByTestId('wallet-list');
+    this.walletOptions = page.getByTestId('wallet-option');
+    this.walletName = page.getByTestId('wallet-name');
     this.accountAddress = page.getByTestId('account-address');
     this.networkId = page.getByTestId('network-id');
     this.wrongNetworkBanner = page.getByTestId('wrong-network-banner');
@@ -43,6 +49,15 @@ export class DappPage {
   async connect() {
     await this.connectButton.click();
     await expect(this.status).toHaveText('Connected');
+    await expect(this.tokenBalance).not.toHaveText('-');
+  }
+
+  /** With several wallets in the browser: opens the list, picks one and waits for its balances. */
+  async connectWith(walletName: string) {
+    await this.connectButton.click();
+    await this.walletOptions.filter({ hasText: walletName }).click();
+    await expect(this.status).toHaveText('Connected');
+    await expect(this.walletName).toHaveText(walletName);
     await expect(this.tokenBalance).not.toHaveText('-');
   }
 

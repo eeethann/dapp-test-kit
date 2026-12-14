@@ -9,3 +9,6 @@ export const deployer = mnemonicToAccount(DEV_PHRASE, { addressIndex: 0 });
 
 /** The person using the dapp in the mock-wallet tests. */
 export const user = mnemonicToAccount(DEV_PHRASE, { addressIndex: 1 });
+
+/** A second person, for tests with more than one wallet in the browser. Starts with no tokens. */
+export const secondUser = mnemonicToAccount(DEV_PHRASE, { addressIndex: 2 });

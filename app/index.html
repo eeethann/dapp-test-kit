@@ -25,12 +25,16 @@
       <button data-testid="connect-button">Connect wallet</button>
     </div>
 
+    <div class="row" data-testid="wallet-list" hidden></div>
+
     <div class="banner" data-testid="wrong-network-banner" hidden>
       Your wallet is on a different network.
       <button data-testid="switch-network-button">Switch network</button>
     </div>
 
     <dl data-testid="account-panel" hidden>
+      <dt>Wallet</dt>
+      <dd data-testid="wallet-name"></dd>
       <dt>Account</dt>
       <dd data-testid="account-address"></dd>
       <dt>Network</dt>
