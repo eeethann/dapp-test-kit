@@ -2,7 +2,7 @@
   "name": "dapp-test-kit",
   "version": "0.1.0",
   "private": true,
-  "description": "End-to-end tests for a dapp front end: Playwright, a mock wallet and a local chain.",
+  "description": "End-to-end tests for a dapp front end: Playwright, a mock wallet, a local chain and the real MetaMask extension.",
   "scripts": {
     "contracts:build": "forge build --root contracts",
     "app:build": "vite build --config vite.config.mts",
